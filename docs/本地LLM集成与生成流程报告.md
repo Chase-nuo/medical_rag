@@ -299,3 +299,67 @@ python scripts/bench_generation.py --n 1 --full --log --json
 | **答案事实正确性无自动评判** | 待解决 | fast 模式出现"坏血病"等错误，说明需要事实核查或人工评审 |
 | **延迟** | 待优化 | fast ~280 s，完整 ~665 s；完整流程里评估阶段 187.7 s 是第二大开销 |
 | **检索段耗时波动大** | 环境 | 同一配置检索段 40 s ↔ 177.8 s ↔ 63.3 s，与 Ollama 长时运行退化有关 |
+
+---
+
+## 7 系统打通：统一入口与演示界面
+
+把阶段①~⑧的所有组件整合为一个可用系统。
+
+### 7.1 统一入口 `scripts/medical_rag.py`
+
+```bash
+python scripts/medical_rag.py --check        # 环境自检(秒级)
+python scripts/medical_rag.py --build        # 重建索引
+python scripts/medical_rag.py "问题" --fast   # 一条命令完整问答
+python scripts/medical_rag.py --demo         # 启动 Web 演示
+```
+
+**环境自检覆盖 7 项组件**，缺失时给出具体修复命令：
+
+```
+[OK] 文本块数据(阶段③)              chunks_length.parquet
+[OK] Chroma 向量索引(阶段④)          data/chroma/
+[OK] BM25 关键词索引(阶段⑥)          data/bm25/
+[OK] 重排序模型 bge-reranker-base    models/bge-reranker-base/
+[OK] Ollama 服务                    bge-m3 / deepseek-r1:7b
+[OK] 嵌入模型 bge-m3(阶段④)
+[OK] 生成模型 deepseek-r1:7b(阶段⑧)
+结论: 全部就绪，可直接查询
+```
+
+### 7.2 Web 演示 `scripts/demo_app.py`
+
+FastAPI + 内嵌 HTML（**不引入 gradio/streamlit 新依赖**，环境已有 fastapi/uvicorn）。
+
+- 页面：问题输入、fast/完整模式切换、候选数、提交
+- 结果区：答案、引用来源表、逐阶段指标表、降级警告
+- 前端实时显示已等待秒数（生成需 3~11 分钟）
+- pipeline 实例按模式缓存复用（首条承担模型冷启动）
+
+实测：`/api/health` 200，`/` 页面 200（4640 字符）。
+
+### 7.3 打通时发现的可靠性缺陷（已修）
+
+统一入口端到端测试时遇到一次 Ollama 挂起：**总耗时 1023.5 s，草稿 tokens=0、失败**。
+
+**更严重的是**：空答案经后处理后只剩"来源清单 + 免责声明"，**看起来像是成功了，实际没有正文**。这类"假成功"比直接报错更危险。
+
+两层修复：
+
+1. **`LLMGenerator.generate(retries=N)`**：Ollama 偶发挂起/空正文时重试
+2. **流水线显式标记失败**：草稿为空 → `success=False`，答案明示"生成失败：原因"，并附检索到的文献供参考，而不是伪装成正常答案
+
+mock 离线验证三条路径：
+
+```
+[失败路径] success=False  答案明示"生成失败..."  警告已记录
+[成功路径] success=True   答案正常 + 来源清单 + 免责声明
+[重试]     第 3 次调用成功(retries=2)
+```
+
+### 7.4 端到端实测
+
+统一入口 fast 模式跑通：**总耗时 291.7 s**（检索组装 76.1 s + 草稿 215.6 s），草稿 774 tokens 成功，答案 1065 字符，来源清单与免责声明齐备。
+
+**运维提示**：后台进程的日志有缓冲，长时间"日志不增长"不代表进程死了——应以结果文件或进程状态为准，我这次就误判过一次。

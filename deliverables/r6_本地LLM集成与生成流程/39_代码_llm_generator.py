@@ -114,7 +114,8 @@ class LLMGenerator:
     def generate(self, prompt: str, system_prompt: Optional[str] = None,
                  temperature: Optional[float] = None,
                  max_tokens: Optional[int] = None,
-                 json_mode: bool = False) -> Dict[str, Any]:
+                 json_mode: bool = False,
+                 retries: int = 0) -> Dict[str, Any]:
         """单次生成。
 
         Args:
@@ -140,39 +141,48 @@ class LLMGenerator:
         if json_mode:
             kwargs["format"] = "json"
 
-        t = time.perf_counter()
-        try:
-            resp = self.client.chat(model=self.model_name, messages=messages,
-                                    options=options, **kwargs)
-            dt = time.perf_counter() - t
-            msg = resp["message"] if isinstance(resp, dict) else resp.message
-            content = msg.get("content") if isinstance(msg, dict) else msg.content
-            thinking = (msg.get("thinking") if isinstance(msg, dict)
-                        else getattr(msg, "thinking", None)) or ""
-            content = content or ""
-            n = (resp.get("eval_count") if isinstance(resp, dict)
-                 else getattr(resp, "eval_count", 0)) or 0
-            nprompt = (resp.get("prompt_eval_count") if isinstance(resp, dict)
-                       else getattr(resp, "prompt_eval_count", 0)) or 0
-            return {
-                "success": bool(content.strip()),
-                "content": content,
-                "thinking": thinking,
-                # 有些调用路径会把 <think> 混进正文, 这里统一留一份原始文本供提取
-                "raw_text": content,
-                "eval_count": n,
-                "prompt_eval_count": nprompt,
-                "seconds": round(dt, 1),
-                "tokens_per_s": round(n / dt, 2) if dt else 0.0,
-                "temperature": temp, "max_tokens": mt,
-                "error": None if content.strip() else "正文为空(thinking 可能吃光了 max_tokens)",
-            }
-        except Exception as e:                           # noqa: BLE001
-            return {"success": False, "content": "", "thinking": "", "raw_text": "",
-                    "eval_count": 0, "prompt_eval_count": 0,
-                    "seconds": round(time.perf_counter() - t, 1),
-                    "tokens_per_s": 0.0, "temperature": temp, "max_tokens": mt,
-                    "error": f"{type(e).__name__}: {e}"}
+        last: Dict[str, Any] = {}
+        for attempt in range(retries + 1):
+            t = time.perf_counter()
+            try:
+                resp = self.client.chat(model=self.model_name, messages=messages,
+                                        options=options, **kwargs)
+                dt = time.perf_counter() - t
+                msg = resp["message"] if isinstance(resp, dict) else resp.message
+                content = msg.get("content") if isinstance(msg, dict) else msg.content
+                thinking = (msg.get("thinking") if isinstance(msg, dict)
+                            else getattr(msg, "thinking", None)) or ""
+                content = content or ""
+                n = (resp.get("eval_count") if isinstance(resp, dict)
+                     else getattr(resp, "eval_count", 0)) or 0
+                nprompt = (resp.get("prompt_eval_count") if isinstance(resp, dict)
+                           else getattr(resp, "prompt_eval_count", 0)) or 0
+                last = {
+                    "success": bool(content.strip()),
+                    "content": content,
+                    "thinking": thinking,
+                    "raw_text": content,
+                    "eval_count": n,
+                    "prompt_eval_count": nprompt,
+                    "seconds": round(dt, 1),
+                    "tokens_per_s": round(n / dt, 2) if dt else 0.0,
+                    "temperature": temp, "max_tokens": mt,
+                    "attempt": attempt + 1,
+                    "error": None if content.strip() else "正文为空(thinking 可能吃光了 max_tokens)",
+                }
+                if last["success"]:
+                    return last
+            except Exception as e:                       # noqa: BLE001
+                last = {"success": False, "content": "", "thinking": "", "raw_text": "",
+                        "eval_count": 0, "prompt_eval_count": 0,
+                        "seconds": round(time.perf_counter() - t, 1),
+                        "tokens_per_s": 0.0, "temperature": temp, "max_tokens": mt,
+                        "attempt": attempt + 1,
+                        "error": f"{type(e).__name__}: {e}"}
+            # Ollama 偶发挂起/空正文, 重试一次通常能恢复; 重试前稍等让服务缓过来
+            if attempt < retries:
+                time.sleep(2)
+        return last
 
     # ------------------------------------------------------------ JSON 提取与修复
     @staticmethod

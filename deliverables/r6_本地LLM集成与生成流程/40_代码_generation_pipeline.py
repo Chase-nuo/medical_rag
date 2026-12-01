@@ -241,10 +241,13 @@ class MedicalGenerationPipeline:
                       evidence_assessment=intermediate["evidence_evaluation"]
                       or "（未单独评估，按全部片段可用处理）"),
             system_prompt=st.system_prompt, temperature=st.temperature,
-            max_tokens=st.max_tokens)
+            max_tokens=st.max_tokens,
+            retries=1)          # Ollama 偶发挂起/空正文, 重试一次
         mark("draft_answer", t, res)
         draft = res["content"].strip()
         intermediate["draft_answer"] = draft
+        if not draft:
+            warnings.append(f"答案草稿生成失败: {res.get('error') or '未知原因'}")
 
         # 4. 批判性审查（可选）
         review_text = ""
@@ -284,12 +287,22 @@ class MedicalGenerationPipeline:
 
         # 6. 后处理 + 组装结果
         sources = self._format_sources(context_result["selected_chunks"])
-        answer = self._postprocess(final_answer, sources)
+        success = bool(final_answer.strip())
+        if not success:
+            # 关键: 空答案经后处理会只剩"来源清单+免责声明", 看起来像是成功了。
+            # 必须显式告诉用户生成失败, 而不是给一个没有正文的"正常"结果。
+            reason = warnings[-1] if warnings else "模型未返回有效内容"
+            answer = (f"生成失败：{reason}\n\n以下为检索到的相关文献，供参考：\n"
+                      + "\n".join(f"[{s['ref']}] {s['doc_id']} {s['pub_year']} {s['journal']}"
+                                 for s in sources))
+        else:
+            answer = self._postprocess(final_answer, sources)
         total = round(time.perf_counter() - t0, 1)
 
         return {
             "query": query,
             "answer": answer,
+            "success": success,
             "answer_length": len(answer),
             "context_metadata": context_result["metadata"],
             "generation_metrics": {
