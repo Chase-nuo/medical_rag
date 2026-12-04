@@ -69,6 +69,7 @@ class PromptStage:
         return text
 
     def to_dict(self) -> Dict[str, Any]:
+        """序列化为普通 dict(用于 JSON 落盘与展示)。"""
         return {
             "name": self.name, "description": self.description,
             "temperature": self.temperature, "max_tokens": self.max_tokens,
@@ -202,12 +203,16 @@ PROMPT_STAGES["final_assembler"] = PromptStage(
 
 
 def get_stage(key: str) -> PromptStage:
+    """按名称取模板; 名称打错时在异常信息里列出全部可用模板名,
+    避免只看到一个 KeyError 不知道有哪些可取。
+    """
     if key not in PROMPT_STAGES:
         raise KeyError(f"未知阶段: {key}，可选 {list(PROMPT_STAGES)}")
     return PROMPT_STAGES[key]
 
 
 def main() -> None:
+    """命令行入口: --list 列出四阶段参数, --show <name> 打印模板全文。"""
     ap = argparse.ArgumentParser(description="医学提示词模板")
     ap.add_argument("--list", action="store_true", help="列出四个阶段")
     ap.add_argument("--show", default=None, help="打印某个阶段的完整提示词")

@@ -59,11 +59,13 @@ def _year_ok(md, cond) -> bool:
 
 
 def _term_hit(texts, terms) -> bool:
+    """检查检索结果标题/文本是否命中查询实体(术语命中率)。"""
     low = " ".join(texts).lower()
     return any(t.lower() in low for t in terms) if terms else False
 
 
 def run_one(idx, q, n):
+    """跑单条查询的增强前后对照检索并记录指标。"""
     eq = enhance_query(q)
     # baseline：原样查询，不加过滤
     b = idx.query(q, n_results=n)
@@ -151,6 +153,7 @@ def ablation_zh(idx, n=5):
 
 
 def main():
+    """命令行入口: 6 条查询的增强前后对照实验。"""
     ap = argparse.ArgumentParser(description="查询增强对照实验")
     ap.add_argument("--n", type=int, default=5, help="每路返回条数")
     ap.add_argument("--json", action="store_true", help="输出 JSON")

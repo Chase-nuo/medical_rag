@@ -62,6 +62,9 @@ class MedicalGenerationPipeline:
 
     # ------------------------------------------------------------ 检索
     def _retrieve(self, query: str) -> List[Dict[str, Any]]:
+        """延迟加载检索流水线: 重排模型约 278M, 首次加载 4~5 秒,
+        复用同一 pipeline 实例可避免每条查询重复加载。
+        """
         if self._retriever is None:
             from retrieval_pipeline import RetrievalPipeline
             self._retriever = RetrievalPipeline(rerank_candidates=self.top_k,
@@ -174,6 +177,9 @@ class MedicalGenerationPipeline:
 
     @staticmethod
     def _format_sources(chunks: List[DocumentChunk]) -> List[Dict[str, Any]]:
+        """把入选块转成引用来源列表; 筛选后块上带 _ref(原编号),
+        优先用它, 保证与答案里的 [n] 引用一致。
+        """
         out = []
         for i, c in enumerate(chunks, 1):
             out.append({
@@ -189,6 +195,10 @@ class MedicalGenerationPipeline:
     # ------------------------------------------------------------ 主流程
     def generate(self, query: str,
                  docs: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+        """执行六步流程: 检索+组装 → (评估+筛选) → 草稿 → (审查) →
+        终稿 → 后处理。所有可选阶段失败都有降级路径, 保证总能返回
+        结构完整的结果; 草稿为空时 success=False 并显式说明, 不伪装成功。
+        """
         t0 = time.perf_counter()
         stage_times: Dict[str, float] = {}
         token_counts: Dict[str, int] = {}
@@ -198,6 +208,8 @@ class MedicalGenerationPipeline:
         warnings: List[str] = []
 
         def mark(name: str, t_start: float, res: Optional[Dict[str, Any]] = None) -> None:
+            """记录一个阶段的耗时/tokens/成败到指标字典; 生成类阶段额外
+从结果对象提取 eval_count。"""
             stage_times[name] = round(time.perf_counter() - t_start, 1)
             if res is not None:
                 token_counts[name] = res.get("eval_count", 0)
@@ -321,6 +333,9 @@ class MedicalGenerationPipeline:
 
     def _empty_result(self, query, context_result, stage_times, token_counts,
                       stage_success, intermediate, t0, reason) -> Dict[str, Any]:
+        """上下文为空时的兜底返回: 保持结果结构完整, 把原因写进
+        answer 与 warnings, 不抛异常。
+        """
         return {"query": query, "answer": reason, "answer_length": 0,
                 "context_metadata": context_result.get("metadata", {}),
                 "generation_metrics": {
@@ -334,6 +349,7 @@ class MedicalGenerationPipeline:
 
 # ------------------------------------------------------------ 展示
 def print_result(r: Dict[str, Any], show_intermediate: bool = False) -> None:
+    """人读格式输出: 指标表 + 答案摘要 + 引用来源。"""
     m = r["generation_metrics"]
     print("=" * 74)
     print(f"查询: {r['query']}")
@@ -365,6 +381,7 @@ def print_result(r: Dict[str, Any], show_intermediate: bool = False) -> None:
 
 
 def main() -> None:
+    """命令行入口: 单条查询跑完整生成流程, --fast 跳过评估与审查。"""
     ap = argparse.ArgumentParser(description="医学问答生成流水线")
     ap.add_argument("query", nargs="?", default="二甲双胍对心血管疾病有何影响？")
     ap.add_argument("--fast", action="store_true", help="只跑草稿(跳过评估与审查)")

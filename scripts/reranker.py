@@ -105,6 +105,9 @@ class BGEReranker:
         return w
 
     def authority(self, journal) -> float:
+        """期刊权威度代理指标: 本语料发文量 log 归一 + 顶刊白名单加成。
+        没有 JCR 数据, 这是已知妥协(见阶段⑥报告 §10 失效案例)。
+        """
         if journal is None or not str(journal).strip():
             return 0.3
         j = str(journal).strip()
@@ -192,6 +195,7 @@ class BGEReranker:
 
 
 def main() -> None:
+    """命令行入口: 对单查询演示候选重排序前后对比。"""
     ap = argparse.ArgumentParser(description="多准则重排序")
     ap.add_argument("query", nargs="?", default="MI 患者的死亡率 2020年以后的研究")
     ap.add_argument("--top-n", type=int, default=5)

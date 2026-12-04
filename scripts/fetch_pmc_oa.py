@@ -89,6 +89,7 @@ def http_get(url: str, timeout: int = 90, retries: int = 3) -> bytes:
 
 
 def md5_of(data: bytes) -> str:
+    """计算文件 MD5, 用于校验下载完整性。"""
     return hashlib.md5(data).hexdigest()
 
 
@@ -139,15 +140,18 @@ def list_version_prefixes(pmcid: str) -> list[str]:
 
 
 def pick_latest_version(pmcid: str, prefixes: list[str]) -> str | None:
+    """OA 包同名多版本时选最新(按版本号排序)。"""
     if not prefixes:
         return None
     def ver_of(p: str) -> int:
+        """从文件名提取版本号, 无法解析返回 0。"""
         m = re.search(r"\.(\d+)/$", p)
         return int(m.group(1)) if m else 0
     return max(prefixes, key=ver_of)
 
 
 def is_oa_comm(meta: dict) -> bool:
+    """判断是否 OA 子集文件(commercial/non-commercial 命名区分)。"""
     return (
         meta.get("is_pmc_openaccess") is True
         and meta.get("is_manuscript") is False
@@ -229,6 +233,7 @@ def fetch_pmcid(
 
 
 def main() -> int:
+    """命令行入口: 下载并解压 PMC OA 语料到 data/raw/。"""
     ap = argparse.ArgumentParser(description="PMC OA(oa_comm 等价)子集拉取工具")
     ap.add_argument("--query", help="eSearch 主题词，如 'diabetes mellitus'")
     ap.add_argument("--pmcid", nargs="*", type=str, help="直接指定 PMCID(可多个)")

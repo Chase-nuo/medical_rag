@@ -87,6 +87,9 @@ class BM25Index:
 
     # ------------------------------------------------------------------ 构建
     def build(self, texts: list[str], chunk_ids: list[str], log=print) -> "BM25Index":
+        """扫描全部文本块建倒排索引: {词: [(块下标, 词频), ...]},
+        同时记录每块长度与平均长度供 BM25 公式使用。
+        """
         t0 = time.perf_counter()
         n = len(texts)
         self.chunk_ids = list(chunk_ids)
@@ -170,6 +173,7 @@ class BM25Index:
 
     # ------------------------------------------------------------------ 存盘
     def save(self, path: str = INDEX_PATH) -> None:
+        """pickle 落盘索引与统计量(约 29 MB)。"""
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f:
             pickle.dump({
@@ -190,6 +194,7 @@ class BM25Index:
 
     @classmethod
     def load(cls, path: str = INDEX_PATH) -> "BM25Index":
+        """从磁盘加载索引; 文件缺失抛 FileNotFoundError, 由上层提示先 --build。"""
         with open(path, "rb") as f:
             d = pickle.load(f)
         obj = cls(d.get("k1", K1), d.get("b", B))
@@ -200,6 +205,7 @@ class BM25Index:
 
 
 def main() -> None:
+    """命令行入口: --build 建索引, --query <文本> 直接测关键词检索。"""
     ap = argparse.ArgumentParser(description="BM25 索引")
     ap.add_argument("--build", action="store_true", help="构建并存盘")
     ap.add_argument("--query", default=None, help="测试查询")

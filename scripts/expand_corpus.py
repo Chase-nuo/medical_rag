@@ -118,6 +118,7 @@ def fetch_one(pmcid: str, out_root: str, with_xml: bool = False):
 
 
 def main():
+    """命令行入口: 按关键词扩充语料抓取, 输出到 data/raw/。"""
     ap = argparse.ArgumentParser(description="PMC OA 语料多主题并发扩容(可续跑/去重)")
     ap.add_argument("--target", type=int, default=1000, help="目标新增篇数")
     ap.add_argument("--queries", nargs="*", default=None,

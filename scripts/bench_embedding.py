@@ -87,6 +87,8 @@ def count_tokens(texts: list[str]) -> int:
 
 
 def bench(n_chunks: int, tokens_each: int, do_batch: bool) -> dict:
+    """嵌入质量基准: 抽样文本的嵌入相似度分布、耗时与吞吐,
+用于确认 bge-m3 在本机可用且质量正常。"""
     texts_all = load_core_texts()
     chunks = build_chunks(texts_all, n_chunks, tokens_each)
 
@@ -157,6 +159,7 @@ def extrapolate(res: dict, tokens_per_article: float, chunks_per_article: float)
 
 
 def main():
+    """命令行入口: 跑嵌入基准测试。"""
     ap = argparse.ArgumentParser(description="bge-m3 向量化吞吐实测与容量外推")
     ap.add_argument("--chunks", type=int, default=40, help="稳态测试块数")
     ap.add_argument("--tokens", type=int, default=512, help="每块目标 token 数")

@@ -84,11 +84,13 @@ class Tee:
         self.out = sys.stdout
 
     def write(self, s):
+        """Tee 辅助: 同时写控制台与日志文件。"""
         self.f.write(s)
         self.out.write(s)
         return len(s)
 
     def flush(self):
+        """Tee 辅助: 双向 flush。"""
         self.f.flush()
         self.out.flush()
 
@@ -107,6 +109,7 @@ def quantile(vals, q):
 
 
 def print_quantiles(title, vals):
+    """打印块长分布分位数, 供质检报告引用。"""
     if not vals:
         return
     cells = "".join(f"{quantile(vals, q):>9.0f}" for q in QUANTILES)
@@ -242,6 +245,7 @@ class DocumentSplitter:
 
     # ---- 任务书要求的 length_function ----
     def _count_tokens_uncached(self, text: str) -> int:
+        """tokenizer 实际计数(未命中缓存时调用)。"""
         return len(self.tok.encode(text, add_special_tokens=False).ids)
 
     def _overlap_text(self, ids):
@@ -354,6 +358,9 @@ class DocumentSplitter:
 
     # ---- 策略 b: 整体不分割 ----
     def no_split_document(self, document):
+        """不切块的对照组: 直接全文入库, 用于验证"必须切块"
+        (实测 1006 篇中 491 篇超 8192 上限)。
+        """
         d = {
             "chunk_id": document["doc_id"],     # 直接用文献 ID 作块 ID
             "text": document["text"],
@@ -374,6 +381,8 @@ class DocumentSplitter:
         return [d]
 
     def run(self, df):
+        """单篇文档的完整处理: 解析 → 清洗 → 切块 → 返回块列表;
+解析或清洗失败返回空列表并计数, 不中断整体。"""
         t0 = time.time()
         chunks, per_doc = [], []
         self.n_merged = 0
@@ -664,6 +673,7 @@ def write_report_md(path, args, df_raw, df, dropped, chunks_df, per_doc,
 
 # ---------------------------------------------------------------- 主流程
 def main():
+    """命令行入口: 解析语料 → 清洗 → 切块 → 落盘 parquet/jsonl → 质检统计。"""
     ap = argparse.ArgumentParser(description="PMC OA 文档解析与分割")
     ap.add_argument("--strategy", default="length", choices=["length", "no_split"],
                     help="length=按长度智能分割(默认) / no_split=整体不分割(对照组)")

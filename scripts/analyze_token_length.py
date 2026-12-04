@@ -154,6 +154,7 @@ def pack_chunks(paras, tok, chunk_size):
 
 # ---------------------------------------------------------------- 主流程
 def main():
+    """命令行入口: 用 tokenizer 统计段落 token 长度分布, 支撑 chunk_size=512 的选型。"""
     ap = argparse.ArgumentParser(description="文本 token 长度量化分析与分位数")
     ap.add_argument("--tokenizer", default="bge-m3",
                     help="data/tokenizer/<名称>/tokenizer.json (默认 bge-m3)")

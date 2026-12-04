@@ -18,6 +18,7 @@ RESULTS = []
 
 
 def _ver(pkg):
+    """取包版本号, 未安装返回 '未装'。"""
     from importlib.metadata import PackageNotFoundError
     from importlib.metadata import version as _v
 
@@ -28,6 +29,7 @@ def _ver(pkg):
 
 
 def check(name, fn):
+    """单项检查包装: 执行函数并捕获异常转成 OK/失败记录。"""
     try:
         RESULTS.append((name, "PASS", fn()))
     except Exception as e:  # noqa: BLE001
@@ -35,6 +37,7 @@ def check(name, fn):
 
 
 def deps():
+    """检查全部 Python 依赖包版本。"""
     import torch
 
     return (
@@ -48,6 +51,7 @@ def deps():
 
 
 def datasource():
+    """检查语料与产物文件是否就位。"""
     files = sorted(glob.glob(r"d:\medical_rag\data\pmc_oa\*\*.txt"))
     total = sum(os.path.getsize(f) for f in files)
     sample = open(files[0], encoding="utf-8", errors="replace").read()
@@ -59,6 +63,7 @@ def datasource():
 
 
 def chroma_persist():
+    """验证 Chroma 持久化目录可读写。"""
     import chromadb
 
     tmp = tempfile.mkdtemp(prefix="chroma_smoke_")
@@ -77,6 +82,7 @@ def chroma_persist():
 
 
 def llm_langchain():
+    """检查 LLM 相关环境(ollama 可达性)。"""
     from langchain_ollama import ChatOllama
 
     llm = ChatOllama(model="deepseek-r1:7b", temperature=0, num_predict=256)
@@ -97,6 +103,7 @@ def llm_langchain():
 
 
 def embeddings_probe():
+    """探测 Ollama 嵌入服务是否可用并试算一条向量。"""
     import ollama as ollama_sdk
 
     out = []

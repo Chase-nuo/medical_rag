@@ -60,6 +60,7 @@ def parse_txt_header(text: str, lines_limit: int = 80):
     return kv
 
 def analyze_one(json_path: str) -> dict:
+    """解析单篇文档结构(标题层级/段落数/表格标记)。"""
     d = json.load(open(json_path, encoding="utf-8"))
     pmc = d["pmcid"]
     txt_path = os.path.join(os.path.dirname(json_path), f"{pmc}.{d['version']}.txt")
@@ -102,6 +103,7 @@ def analyze_one(json_path: str) -> dict:
     }
 
 def main():
+    """命令行入口: 汇总全部文档的结构统计。"""
     jsons = sorted(glob.glob(os.path.join(ROOT, "*", "*.json")))
     recs = [analyze_one(p) for p in jsons]
     fields = list(recs[0].keys())

@@ -36,21 +36,27 @@ OUT_JSON = os.path.join(ROOT, "data", "chunks", "bench_generation.json")
 
 
 class Tee:
+    """同时输出到控制台与日志文件。"""
     def __init__(self, path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         self.f = open(path, "w", encoding="utf-8")
         self.console = sys.stdout
 
     def write(self, s):
+        """Tee 辅助: 双写。"""
         self.console.write(s)
         self.f.write(s)
 
     def flush(self):
+        """Tee 辅助: 双向 flush。"""
         self.console.flush()
         self.f.flush()
 
 
 def main() -> None:
+    """命令行入口: 多条测试 query 跑完整生成流程, 逐条记录
+    耗时/答案长度/引用来源, 末尾汇总。
+    """
     ap = argparse.ArgumentParser(description="完整生成流程测试")
     ap.add_argument("--n", type=int, default=2, help="跑几条测试query")
     ap.add_argument("--full", action="store_true", help="完整四阶段(每条约9分钟)")

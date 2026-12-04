@@ -232,9 +232,13 @@ class EnhancedQuery:
     provenance: Dict[str, str] = field(default_factory=dict)       # 术语来源
 
     def to_dict(self) -> dict:
+        """序列化 EnhancedQuery 为 dict(JSON 落盘用)。"""
         return asdict(self)
 
     def summary(self) -> str:
+        """人读摘要: 清洗后查询/实体/扩展词/过滤条件, 供日志快速核对
+        查询理解是否按预期工作。
+        """
         lines = [
             f"原始查询   : {self.original}",
             f"清洗后     : {self.cleaned}",
@@ -586,6 +590,7 @@ def build_keyword_query(cleaned: str, lang: str,
     toks: List[str] = []
 
     def add(w: str):
+        """Tee 辅助: 追加一行缓冲文本。"""
         w = w.strip().lower()
         if not w or w in STOPWORDS or len(w) < 2:
             return
@@ -705,6 +710,7 @@ DEMO_QUERIES = [
 
 
 def main():
+    """命令行入口: 对单查询打印理解结果全貌。"""
     global CORPUS_ACRONYM_MIN_COUNT       # 必须在任何引用之前声明
 
     ap = argparse.ArgumentParser(description="查询理解与增强")

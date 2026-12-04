@@ -59,6 +59,7 @@ def llm_call(system: str, user: str, temperature: float,
 
 # ---------------------------------------------------------------- 1 模板检查
 def check_templates() -> dict:
+    """离线检查: 四模板渲染无异常、必需变量齐全、参数在合理范围。"""
     print("=" * 74)
     print("模板检查")
     print("=" * 74)
@@ -98,6 +99,9 @@ def check_templates() -> dict:
 
 # ---------------------------------------------------------------- 2 单阶段
 def run_stage(stage_key: str, top_k: int = 12) -> dict:
+    """跑单个阶段: 真实检索 → 组装 → 按模板渲染 → 调 LLM 生成,
+    统计耗时/tokens/引用编号分布。
+    """
     st = get_stage(stage_key)
     print("=" * 74)
     print(f"单阶段生成: {stage_key} ({st.name})")
@@ -136,6 +140,7 @@ def run_stage(stage_key: str, top_k: int = 12) -> dict:
 
 # ---------------------------------------------------------------- 3 四阶段
 def run_full(top_k: int = 12) -> dict:
+    """四阶段串联: 评估 → 初稿 → 审查 → 定稿, 输出各阶段产出对比。"""
     print("=" * 74)
     print("四阶段串联（每阶段一次模型调用，预计 4~6 分钟）")
     print("=" * 74)
@@ -179,6 +184,7 @@ def run_full(top_k: int = 12) -> dict:
 
 
 def main() -> None:
+    """命令行入口: --check 秒级检查; --stage <name> 单阶段; --full 完整串联。"""
     ap = argparse.ArgumentParser(description="医学提示词验证")
     ap.add_argument("--check", action="store_true", help="只检查模板(秒级)")
     ap.add_argument("--stage", default=None, help="跑单个阶段")

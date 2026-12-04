@@ -32,6 +32,9 @@ from query_understanding import enhance_query               # noqa: E402
 
 
 class RetrievalPipeline:
+    """完整检索流水线: 查询理解 → 多路召回 → 融合 → 多准则重排。
+    组件全部惰性加载, 首次调用承担模型加载耗时。
+    """
     def __init__(self, fusion: str = "rrf", top_k_vector: int = 20,
                  top_k_keyword: int = 20, rerank_candidates: int = 20,
                  criteria_weights: dict | None = None, use_rerank: bool = True):
@@ -46,6 +49,7 @@ class RetrievalPipeline:
 
     @property
     def reranker(self):
+        """惰性加载重排模型(约 4~5 秒), 避免构造时就阻塞。"""
         if self._reranker is None:
             from reranker import BGEReranker
             self._reranker = BGEReranker(verbose=True)
@@ -53,6 +57,9 @@ class RetrievalPipeline:
 
     def search(self, query: str, top_k: int = 5,
                where_filter: dict | None = None) -> dict:
+        """端到端检索: 返回 top_k 块, 每块带 rerank_score / fused_score /
+        命中来源与耗时分解, 供生成端直接使用。
+        """
         t_all = time.perf_counter()
 
         t = time.perf_counter()
@@ -122,6 +129,7 @@ class RetrievalPipeline:
 
 
 def main() -> None:
+    """命令行入口: 对单个查询跑完整流水线并打印各阶段结果。"""
     ap = argparse.ArgumentParser(description="完整检索流水线")
     ap.add_argument("query", nargs="?", default="二甲双胍对心血管疾病有何影响？")
     ap.add_argument("--fusion", default="rrf", choices=["rrf", "weighted", "simple"])

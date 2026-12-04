@@ -42,6 +42,7 @@ def check_environment() -> dict:
     checks = []
 
     def add(name: str, ok: bool, detail: str = "", fix: str = "") -> None:
+        """Tee 辅助: 追加缓冲行。"""
         checks.append({"name": name, "ok": ok, "detail": detail, "fix": fix})
 
     # 1. 语料与文本块
@@ -85,6 +86,7 @@ def check_environment() -> dict:
 
 
 def print_checks(res: dict) -> None:
+    """人读格式打印自检结果, 缺失项附修复命令。"""
     print("=" * 74)
     print("环境自检（打通所需组件）")
     print("=" * 74)
@@ -110,6 +112,7 @@ def build_indexes() -> None:
 # ------------------------------------------------------------ 查询
 def run_query(query: str, fast: bool, top_k: int,
               json_out: str | None = None) -> dict:
+    """加载 pipeline 执行单条查询并打印结果, 可选 JSON 落盘。"""
     from generation_pipeline import MedicalGenerationPipeline, print_result
     pipe = MedicalGenerationPipeline(use_evaluation=not fast, use_review=not fast,
                                      top_k=top_k)
@@ -124,6 +127,7 @@ def run_query(query: str, fast: bool, top_k: int,
 
 
 def main() -> None:
+    """命令行入口: --check 自检 / --build 重建索引 / --demo 演示界面 / 查询。"""
     ap = argparse.ArgumentParser(description="医学 RAG 系统统一入口")
     ap.add_argument("query", nargs="?", default=None, help="医学问题")
     ap.add_argument("--check", action="store_true", help="环境自检")

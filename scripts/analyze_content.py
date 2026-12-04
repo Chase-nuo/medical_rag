@@ -55,6 +55,7 @@ NOISE_ACRO = {"IT", "OR", "IN", "TO", "AT", "AS", "BY", "USA", "PLOS", "ONE",
               "ISSN", "EISSN", "PMCID", "VERSION", "PUBLICATION", "ELECTRONIC",
               "PUBLISHER", "DOI", "VOLUME", "ISSUE", "PAGE", "LICENSE"}
 def is_acro(tok):
+    """判断 token 是否像缩写(全大写/含数字/带点), 供术语统计。"""
     return tok.isupper() and not tok.isdigit() and tok not in NOISE_ACRO
 STOP = set("""a an the and or but of to in on for with by from as at be is are was were
               this that these those it its we our their his her not no if than then so such
@@ -137,6 +138,7 @@ def synonym_probe(text):
 
 def main():
     # load per-article char length from task2 archive
+    """命令行入口: 统计语料内容特征(章节/术语/数值密度)。"""
     recs = list(csv.DictReader(open(FIELDS_CSV, encoding="utf-8-sig")))
     recs.sort(key=lambda r: int(r["n_chars"]))
     n = len(recs)

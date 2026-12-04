@@ -34,21 +34,25 @@ LOG_PATH = os.path.join(ROOT, "data", "chunks", "bench_context.log")
 
 
 class Tee:
+    """同时输出到控制台与日志文件。"""
     def __init__(self, path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         self.f = open(path, "w", encoding="utf-8")
         self.console = sys.stdout
 
     def write(self, s):
+        """Tee 辅助: 双写。"""
         self.console.write(s)
         self.f.write(s)
 
     def flush(self):
+        """Tee 辅助: 双向 flush。"""
         self.console.flush()
         self.f.flush()
 
 
 def _hdr(t: str) -> None:
+    """打印实验小节标题行。"""
     print()
     print("=" * 74)
     print(t)
@@ -56,6 +60,7 @@ def _hdr(t: str) -> None:
 
 
 def _mk(text: str, doc: str, idx: str, score: float) -> DocumentChunk:
+    """构造带指定 metadata 的假文档 dict。"""
     return DocumentChunk(text=text, metadata={"doc_id": doc, "pub_year": "2023",
                                               "journal": "J Test"},
                          relevance_score=score, source=doc,
@@ -64,6 +69,7 @@ def _mk(text: str, doc: str, idx: str, score: float) -> DocumentChunk:
 
 # ---------------------------------------------------------------- 1 去重
 def exp_dedup() -> dict:
+    """实验一: 构造高度相似块, 验证 Jaccard 去重。"""
     _hdr("1) Jaccard 去重 —— 阈值 0.7 下, 近似-OCR 重复能否被识别")
     base = ("Metformin reduces hepatic glucose production and improves insulin "
             "sensitivity in patients with type 2 diabetes mellitus.")
@@ -96,6 +102,7 @@ def exp_dedup() -> dict:
 
 # ---------------------------------------------------------------- 2 多样性
 def exp_diversity() -> dict:
+    """实验二: 同来源多块 vs 异来源, 验证降权后的排序变化。"""
     _hdr("2) 多样性 —— 同一文献多块是否被降权")
     asm = ContextAssembler(source_penalty=0.6, max_per_source=3)
     doc_a = "Metformin and cardiovascular outcomes in type 2 diabetes: a cohort study."
@@ -128,6 +135,7 @@ def exp_diversity() -> dict:
 
 # ---------------------------------------------------------------- 3 预算
 def exp_budget(docs: list) -> dict:
+    """实验三: 不同候选规模下的入选数/token 消耗预算表。"""
     _hdr("3) token 预算 —— 不同预算下的取舍")
     print(f"{'预算':>6} {'入选':>5} {'估算token':>9} {'去重丢':>7} {'多样性丢':>8} {'预算丢':>7}")
     print("-" * 74)
@@ -147,6 +155,7 @@ def exp_budget(docs: list) -> dict:
 
 # ---------------------------------------------------------------- 4 截断
 def exp_truncate(docs: list) -> dict:
+    """实验四: 各档预算下句末截断的正确性(不超预算且落在句末)。"""
     _hdr("4) 句末截断 —— 是否落在完整句子边界")
     long_text = (" ".join(
         f"This sentence number {i} describes part of the mechanism under study."
@@ -211,6 +220,9 @@ def exp_dedup_real(docs: list) -> dict:
 
 # ---------------------------------------------------------------- 5 估算精度
 def exp_token_accuracy(docs: list) -> dict:
+    """实验五: 用模型 prompt_eval_count 校验估算精度——
+    曾据此发现 23% 低估并加安全系数。
+    """
     _hdr("5) token 估算精度 —— 估算值 vs LLM 实际计入的 token 数")
     asm = ContextAssembler(max_tokens=2500)
     res = asm.assemble(docs)
@@ -232,6 +244,7 @@ def exp_token_accuracy(docs: list) -> dict:
 
 
 def main() -> None:
+    """命令行入口: --all 跑全部实验; 需要真实检索的实验会触发一次检索。"""
     ap = argparse.ArgumentParser(description="上下文组装器实验")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--dedup", action="store_true")

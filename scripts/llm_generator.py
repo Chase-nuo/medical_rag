@@ -202,6 +202,7 @@ class LLMGenerator:
         variants: List[str] = []
 
         def add(x: str) -> None:
+            """Tee 辅助: 追加一行缓冲文本。"""
             x = x.strip()
             if x and x not in variants:
                 variants.append(x)
@@ -352,6 +353,9 @@ class LLMGenerator:
 
 
 def main() -> None:
+    """命令行入口: 默认跑 JSON 提取修复器的离线自检(9 用例, 秒级);
+    --test 跑连接测试, --demo-json 走一次真实 JSON 生成与提取。
+    """
     ap = argparse.ArgumentParser(description="本地 LLM 生成器")
     ap.add_argument("--test", action="store_true", help="连接测试(秒级)")
     ap.add_argument("--test-quick", action="store_true", help="连接测试+短生成(约30秒)")

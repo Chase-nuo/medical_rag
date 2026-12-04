@@ -79,11 +79,13 @@ class Tee:
         self.out = sys.stdout
 
     def write(self, s):
+        """Tee 辅助: 同时写控制台与日志文件。"""
         self.f.write(s)
         self.out.write(s)
         return len(s)
 
     def flush(self):
+        """Tee 辅助: 双向 flush。"""
         self.f.flush()
         self.out.flush()
 
@@ -99,6 +101,9 @@ class OllamaEmbedder:
         self.instruction = instruction
 
     def _embed(self, texts, retries=3):
+        """批量调用 Ollama bge-m3 嵌入; 失败重试, 每批落盘断点
+        (4.5 小时的贵计算不能因中断重来)。
+        """
         last = None
         for i in range(retries):
             try:
@@ -112,9 +117,11 @@ class OllamaEmbedder:
         raise RuntimeError(f"embed 失败: {last}")
 
     def embed_documents(self, texts):
+        """对外接口: 批量嵌入文本列表, 返回 1024 维向量数组。"""
         return self._embed(texts)
 
     def embed_query(self, text):
+        """单条查询嵌入(检索时用); 与文档嵌入走同一模型保证向量空间一致。"""
         if self.instruction:
             text = QUERY_INSTRUCTION + text
         return self._embed([text])[0]
@@ -234,6 +241,7 @@ def build_index(df, emb, collection_name="medical_chunks", reset=False):
 
 
 def save_stats(col, df, model, dim, collection_name):
+    """落盘嵌入统计(耗时/零向量数/维度), 供 verify_index 核对。"""
     stats = {
         "collection_name": collection_name,
         "total_chunks": int(col.count()),
@@ -296,6 +304,7 @@ class MedicalIndex:
 
 # ---------------------------------------------------------------- main
 def main():
+    """命令行入口: --embed 全量嵌入, --skip-embed 用已有 npy 建索引, --query 测试检索。"""
     ap = argparse.ArgumentParser(description="向量化与索引构建")
     ap.add_argument("--limit", type=int, default=None, help="只处理前 N 块(试跑)")
     ap.add_argument("--model", default=MODEL)

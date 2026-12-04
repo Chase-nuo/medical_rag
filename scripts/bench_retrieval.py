@@ -59,15 +59,18 @@ class Tee:
         self.console = sys.stdout
 
     def write(self, s):
+        """Tee 辅助: 双写。"""
         self.console.write(s)
         self.f.write(s)
 
     def flush(self):
+        """Tee 辅助: 双向 flush。"""
         self.console.flush()
         self.f.flush()
 
 
 def _hdr(title: str) -> None:
+    """打印实验小节标题。"""
     print()
     print("=" * 76)
     print(title)
@@ -76,6 +79,7 @@ def _hdr(title: str) -> None:
 
 # ---------------------------------------------------------------- 实验 A
 def exp_fusion(rr: BGEReranker, retr: MultiPathRetriever, k: int = 20) -> list[dict]:
+    """实验A: 三种融合策略的候选池质量对照。"""
     _hdr("A) 融合策略对比 —— 候选池质量（用 cross-encoder 打分, 越高越好）")
     print(f"{'查询':<28} " + "  ".join(f"{f:>18}" for f in FUSIONS))
     print("-" * 76)
@@ -109,6 +113,7 @@ def exp_fusion(rr: BGEReranker, retr: MultiPathRetriever, k: int = 20) -> list[d
 
 # ---------------------------------------------------------------- 实验 B
 def exp_rerank(rr: BGEReranker, retr: MultiPathRetriever, k: int = 20) -> list[dict]:
+    """实验B: 重排序前后 top1/top5 变化。"""
     _hdr("B) 重排序收益 —— 同一候选池, 重排前后 top1/top5 的 relevance")
     print(f"{'查询':<28} {'重排前top1':>10} {'重排后top1':>11} {'Δtop1':>8} "
           f"{'Δtop5':>8}")
@@ -148,6 +153,7 @@ def exp_rerank(rr: BGEReranker, retr: MultiPathRetriever, k: int = 20) -> list[d
 
 # ---------------------------------------------------------------- 实验 C
 def exp_criteria(rr: BGEReranker, retr: MultiPathRetriever, k: int = 20) -> list[dict]:
+    """实验C: 三准则(相关性/时效/权威)逐项消融。"""
     _hdr("C) 多准则权重消融 —— 加入时效/权威后, 结果与纯相关性有什么不同")
     print(f"{'查询':<26} {'准则':<16} {'top1年份':>8} {'期刊':>22} {'rel':>7}")
     print("-" * 76)
@@ -179,6 +185,7 @@ def exp_criteria(rr: BGEReranker, retr: MultiPathRetriever, k: int = 20) -> list
 
 # ---------------------------------------------------------------- 实验 D
 def exp_latency(rr: BGEReranker, retr: MultiPathRetriever) -> list[dict]:
+    """实验D: 各阶段延迟分解。"""
     _hdr("D) 延迟 —— 候选数对重排序耗时的影响（CPU, 8 线程）")
     print(f"{'候选数':>6} {'召回s':>8} {'重排s':>8} {'总计s':>8} {'ms/条':>8}")
     print("-" * 76)
@@ -203,6 +210,7 @@ def exp_latency(rr: BGEReranker, retr: MultiPathRetriever) -> list[dict]:
 
 
 def main() -> None:
+    """命令行入口: --all 跑全部对照实验(约 10 分钟)。"""
     ap = argparse.ArgumentParser(description="检索系统第二部分实验")
     ap.add_argument("--all", action="store_true", help="跑全部实验")
     ap.add_argument("--fusion", action="store_true")

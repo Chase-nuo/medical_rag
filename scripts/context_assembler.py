@@ -53,10 +53,12 @@ class DocumentChunk:
 
     @property
     def pub_year(self) -> str:
+        """从 metadata 提取发表年份, 缺失返回空串(不参与 recency 计算)。"""
         return str(self.metadata.get("pub_year", "") or "")
 
     @property
     def journal(self) -> str:
+        """从 metadata 提取期刊名, 缺失返回空串。"""
         return str(self.metadata.get("journal", "") or "")
 
     @classmethod
@@ -178,6 +180,9 @@ class ContextAssembler:
         return {t[i:i + n] for i in range(len(t) - n + 1)}
 
     def jaccard(self, a: str, b: str) -> float:
+        """字符 4-gram 集合的 Jaccard 相似度。不用分词: 中文无空格、英文
+        会被标点拆散; 4-gram 对中英文通吃且天然免疫标点/空白差异。
+        """
         sa, sb = self._shingles(a), self._shingles(b)
         if not sa or not sb:
             return 0.0
@@ -295,6 +300,9 @@ class ContextAssembler:
     # ------------------------------------------------------------ 统计
     @staticmethod
     def _analyze_sources(chunks: List[DocumentChunk]) -> Dict[str, Any]:
+        """统计入选块的来源分布(文献数/各篇块数), 供 metadata 的
+        chunk_sources 键使用, 用于检查多样性控制是否生效。
+        """
         per: Dict[str, int] = {}
         years: List[str] = []
         for c in chunks:
@@ -309,6 +317,10 @@ class ContextAssembler:
 
     # ------------------------------------------------------------ 主入口
     def assemble(self, retrieved_docs: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+        """执行完整组装流程: 转换 → 去重 → 排序+多样化 → 预算截断 → 元数据。
+        返回 {"context_text", "metadata", "selected_chunks"} 三键结构,
+        metadata 含任务书要求的五个统计键与各丢弃环节计数。
+        """
         raw = list(retrieved_docs)
         chunks = self.convert(raw)
         unique = self.deduplicate(chunks)
@@ -334,6 +346,7 @@ class ContextAssembler:
 
 
 def main() -> None:
+    """命令行入口: 跑真实检索并演示完整组装流程。"""
     ap = argparse.ArgumentParser(description="上下文组装器")
     ap.add_argument("query", nargs="?", default="二甲双胍对心血管疾病有何影响？")
     ap.add_argument("--top-k", type=int, default=12)

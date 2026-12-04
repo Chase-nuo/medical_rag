@@ -31,6 +31,7 @@ _pipes: dict = {}
 
 
 def get_pipe(fast: bool, top_k: int):
+    """按 (模式, 候选数) 缓存并复用 pipeline 实例, 避免重复加载模型。"""
     from generation_pipeline import MedicalGenerationPipeline
     key = (fast, top_k)
     if key not in _pipes:
@@ -40,6 +41,7 @@ def get_pipe(fast: bool, top_k: int):
 
 
 class AskReq(BaseModel):
+    """请求体: 查询文本 + 是否快速模式 + 候选数。"""
     query: str
     fast: bool = True
     top_k: int = 12
@@ -141,16 +143,21 @@ function render(d){
 
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
+    """返回内嵌的单页 HTML(演示界面)。"""
     return PAGE
 
 
 @app.get("/api/health")
 def health() -> dict:
+    """健康检查: 服务存活 + 已加载的 pipeline 模式列表。"""
     return {"ok": True, "loaded_modes": [f"{k}" for k in _pipes]}
 
 
 @app.post("/api/ask")
 def ask(req: AskReq) -> dict:
+    """同步执行完整生成并返回结构化结果; fast 约 3 分钟、完整约 11 分钟,
+    前端需显示等待提示。
+    """
     t = time.perf_counter()
     pipe = get_pipe(req.fast, req.top_k)
     r = pipe.generate(req.query)

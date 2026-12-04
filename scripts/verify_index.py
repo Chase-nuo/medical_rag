@@ -50,6 +50,7 @@ EDGE_CASES = [
 
 
 def check_basic(col, expect=None):
+    """基础检查: 向量数/维度/零向量/ID 连续性。"""
     print("=" * 72)
     print("1) 基础统计")
     print("=" * 72)
@@ -67,6 +68,7 @@ def check_basic(col, expect=None):
 
 
 def check_semantic(ix, n=3):
+    """语义检查: 同篇相邻块相似度应高、跨篇应显著更低。"""
     print()
     print("=" * 72)
     print("2) 语义检索 (无指令前缀)")
@@ -172,6 +174,7 @@ def check_filter(ix, n=2):
 
 
 def check_edge(ix):
+    """边界检查: 元数据过滤、空查询、超长查询等异常输入行为。"""
     print()
     print("=" * 72)
     print("6) 边界情况")
@@ -189,6 +192,7 @@ def check_edge(ix):
 
 
 def main():
+    """命令行入口: 依次跑全部检查并汇总结论。"""
     ap = argparse.ArgumentParser(description="索引质量验证")
     ap.add_argument("--collection", default="medical_chunks")
     ap.add_argument("--samples", type=int, default=8, help="自相似抽样数")

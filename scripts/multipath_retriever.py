@@ -166,6 +166,9 @@ class MultiPathRetriever:
 
     # ------------------------------------------------------------------ 辅助
     def _apply_filter(self, pairs, where: dict | None) -> list[tuple[str, float]]:
+        """应用元数据过滤(年份等)。先按过滤条件取 5 倍候选再截断
+        (over-fetch), 否则过滤会吃掉大半候选——实测 20 条只剩 8~11 条。
+        """
         if not where:
             return pairs
         keep = []
@@ -185,6 +188,9 @@ class MultiPathRetriever:
         return keep
 
     def _materialize(self, fused: list[dict]) -> list[dict]:
+        """把各路返回的 (chunk_id, score) 补齐文本与元数据, 统一成
+        与向量路相同的 dict 结构, 供融合与下游使用。
+        """
         out = []
         for d in fused:
             cid = d["chunk_id"]
@@ -209,6 +215,7 @@ class MultiPathRetriever:
 
 
 def main() -> None:
+    """命令行入口: 对单查询跑多路召回+融合, 可指定融合策略对比。"""
     ap = argparse.ArgumentParser(description="多路检索")
     ap.add_argument("query", nargs="?", default="MI 患者的死亡率 2020年以后的研究")
     ap.add_argument("--fusion", default="rrf", choices=["rrf", "weighted", "simple"])
